@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When the Mountain Calls — ASCII Roguelike</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 15 L8 2 L15 15 Z' fill='%23f3d98b'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:#0b1220; color:#e8eef7; font-family: Georgia, 'Times New Roman', serif; }
+  #wrap { width:1280px; height:800px; margin:0 auto; padding:14px 18px; background:linear-gradient(180deg,#101c31,#0b1220); position:relative; overflow:hidden; }
+  header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px double #c9a44c; padding-bottom:6px; }
+  h1 { font-size:30px; letter-spacing:2px; color:#f3d98b; font-variant:small-caps; }
+  #seedline { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:16px; color:#9fd0ff; }
+  #banner { display:none; margin-top:8px; background:#5b1f1f; border:2px solid #ff9d5c; color:#ffe3c2;
+            font-size:19px; font-weight:bold; padding:7px 12px; border-radius:6px; }
+  #main { display:flex; gap:16px; margin-top:10px; }
+  #mapbox { background:#0a0f1a; border:2px solid #3d5a80; border-radius:8px; padding:10px 12px; }
+  #map { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:25px; line-height:1.10; white-space:pre; }
+  #legend { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14.5px; color:#9db4cc; margin-top:8px; line-height:1.45; }
+  #panel { flex:1; font-size:16.5px; line-height:1.34; }
+  .card { background:#13233c; border:1px solid #3d5a80; border-radius:8px; padding:9px 13px; margin-bottom:9px; }
+  .card h2 { font-size:15px; letter-spacing:2px; color:#f3d98b; text-transform:uppercase; margin-bottom:3px; }
+  #regionname { font-size:23px; font-weight:bold; color:#fff; }
+  #minigrid { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:19px; line-height:1.15; float:right; text-align:center; color:#7fa6cc; }
+  #minigrid b { color:#ffd75e; background:#5b4a12; padding:0 3px; border-radius:3px; }
+  .quest { color:#ffe9a8; font-weight:bold; }
+  .clue { color:#b7e3c0; font-style:italic; }
+  .gearline { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; white-space:nowrap; }
+  .have { color:#aef0b0; } .lack { color:#8a97a8; }
+  #stats { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:18px; }
+  .hp { color:#ff8f8f; font-weight:bold; } .food { color:#ffd75e; font-weight:bold; }
+  #log { font-size:15.5px; color:#cfe0f2; min-height:66px; }
+  #log div:first-child { color:#fff; font-weight:bold; }
+  footer { margin-top:9px; display:flex; justify-content:space-between; font-size:15.5px; color:#9db4cc;
+           border-top:1px solid #3d5a80; padding-top:7px; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  #overlay { display:none; position:absolute; left:26px; top:132px; width:612px; background:#1a0f14;
+             border:3px solid #ff9d5c; border-radius:10px; padding:18px 24px; box-shadow:0 0 60px #000; z-index:5; }
+  #overlay h2 { color:#ffb37a; font-size:27px; margin-bottom:6px; }
+  #overlay p { font-size:18px; margin-bottom:10px; color:#f2e6da; }
+  .opt { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:17.5px; background:#2a1620;
+         border:1px solid #7a4a3a; border-radius:6px; padding:8px 12px; margin:7px 0; }
+  .opt b { color:#ffd75e; } .good { color:#aef0b0; } .bad { color:#ff9d9d; } .cost { color:#9fd0ff; }
+  #endscreen { display:none; position:absolute; inset:0; background:rgba(6,10,18,.96); z-index:9;
+               padding:64px 170px; text-align:center; }
+  #endscreen pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:21px; color:#7fa6cc; line-height:1.25; margin:22px 0; }
+  #endscreen h2 { font-size:52px; color:#f3d98b; letter-spacing:3px; margin-bottom:14px; font-variant:small-caps; }
+  #endscreen p { font-size:21px; line-height:1.55; color:#e8eef7; }
+  #endscreen .big { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:20px; color:#9fd0ff; margin:18px 0; }
+  .wall{color:#6b7f99}.tree{color:#4fae62}.water{color:#4db2ff}.ice{color:#cfefff}.rock{color:#a8a29e}
+  .gate{color:#ff9d5c;font-weight:bold}.item{color:#ffd75e;font-weight:bold}.foe{color:#ff6b6b;font-weight:bold}
+  .hero{color:#ffffff;font-weight:bold;background:#8a6d1d}.shrine{color:#ffe9a8;font-weight:bold}
+  .npc{color:#b7e3c0;font-weight:bold}.dark{color:#22304a}.snow{color:#dbeafe}.lava{color:#ff7a45;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>^ When the Mountain Calls ^</h1>
+    <div id="seedline"></div>
+  </header>
+  <div id="banner"></div>
+  <div id="main">
+    <div id="mapbox"><div id="map"></div><div id="legend">@ you · + pass to next region · = chasm (Rope) · ^ ice wall (Ice Axe)<br>% ice (Crampons) · ~ deep water (Rope) · X avalanche · &amp; shrine · * food</div></div>
+    <div id="panel">
+      <div class="card">
+        <div id="minigrid"></div>
+        <h2>Region</h2>
+        <div id="regionname"></div>
+        <div id="regiondesc"></div>
+      </div>
+      <div class="card">
+        <h2>Quest — one per seed</h2>
+        <div class="quest" id="quest"></div>
+        <div class="clue" id="clue"></div>
+      </div>
+      <div class="card">
+        <h2>Gear carried — gear gates danger</h2>
+        <div id="gear"></div>
+      </div>
+      <div class="card">
+        <div id="stats"></div>
+        <div id="log"></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div>Move: arrows / WASD / hjkl &nbsp; Wait: . &nbsp; Encounter: 1-4 &nbsp; New seed: ?seed=N</div>
+    <div>All ASCII art drawn in code; no external assets.</div>
+  </footer>
+  <div id="overlay"></div>
+  <div id="endscreen"></div>
+</div>
+<script src="src/rng.js"></script>
+<script src="src/gear.js"></script>
+<script src="src/regions.js"></script>
+<script src="src/quest.js"></script>
+<script src="src/encounters.js"></script>
+<script src="src/render.js"></script>
+<script src="src/input.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
